@@ -6,7 +6,7 @@ from querys import CREATE_TAB
 
 def crear_tab_empleados():
     # Creacion de la conexion y Base de
-    connection = sqlite3.connect("C:/DB_Empleados/dbempleados.db")
+    connection = sqlite3.connect("Database/dbempleados.db")
 
     try:
         # Cracion del cursor
@@ -23,4 +23,4 @@ def crear_tab_empleados():
         cursor.close()
         connection.close()
 
-# crear_tab_empleados()
+crear_tab_empleados()

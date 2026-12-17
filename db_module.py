@@ -2,12 +2,21 @@
 
 import sqlite3
 from tkinter import messagebox
+import os
+from dotenv import load_dotenv
+
+# cargar variables de entorno desde el archivo .env
+load_dotenv()
+
+# obtener la ruta de la base de datos desde las variables de entorno
+database_path = os.getenv("DATABASE_PATH")
+
 
 # Funcion para ejecutar instrucciones sql
 def execute_query(query, params):
 
     # Creacion de la conexion a la DB
-    connection = sqlite3.connect("Database/dbempleados.db")
+    connection = sqlite3.connect(database_path)
 
     # Try para manejar execepciones
     try:

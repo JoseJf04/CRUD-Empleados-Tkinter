@@ -1,101 +1,159 @@
 """Ventana para la gestion de personal"""
 
-import tkinter as tk
-from tkinter import ttk
-from tkinter import messagebox
+import customtkinter as ctk
 import widgets as wgt
+import ui_theme
+from ui_theme import (
+    TITLE,
+    SECTION,
+    LABEL,
+    INPUT,
+    BUTTON,
+    PRIMARY,
+    SUCCESS,
+    WARNING,
+    DANGER,
+    TEXT,
+    TEXT_MUTED,
+    SURFACE,
+    APP_BG,
+    CORNER_R,
+    MIN_W,
+    MIN_H,
+    BTN_STYLE,
+)
+from tkinter import messagebox
 import db_module
 import querys
 import utils
+
 
 class ManagementWindow:
     def __init__(self, root):
         # Creacion de la ventana
         self.wn = root
         self.wn.title("Gestion de Personal")
-        self.wn.geometry("770x650")
+        self.wn.geometry(f"{MIN_W}x{MIN_H}")
+        self.wn.minsize(MIN_W, MIN_H)
 
-        #   Label de descripción de la ventana de gestion
-        self.label_description = tk.Label(self.wn, text="Gestion de empleados", font=("Roboto","14"), fg="#333333")
-        self.label_description.pack(pady=14)
+        # Configurar pesos de grilla de la ventana principal
+        self.wn.grid_columnconfigure(0, weight=1)
+        self.wn.grid_rowconfigure(0, weight=0)  # header
+        self.wn.grid_rowconfigure(1, weight=1)  # contenido expande
+        self.wn.grid_rowconfigure(2, weight=0)  # footer (botones)
 
-        #   Frame principal de la ventana para los elementos de entrada de datos
-        self.frame_app = ttk.Frame(self.wn, padding=10)
-        self.frame_app.pack(fill=tk.BOTH, expand=True)
+        # Header con titulo y subtitulo
+        self.frame_header = ctk.CTkFrame(self.wn, fg_color=APP_BG, corner_radius=CORNER_R)
+        self.frame_header.grid(row=0, column=0, sticky="ew", padx=ui_theme.PAD, pady=(ui_theme.PAD, 0))
+        self.frame_header.grid_columnconfigure(0, weight=1)
+        self.header_title = ctk.CTkLabel(self.frame_header, text="Gestion de Personal", font=TITLE, text_color=TEXT)
+        self.header_title.grid(row=0, column=0, pady=(ui_theme.PAD, 0))
+        self.header_subtitle = ctk.CTkLabel(self.frame_header, text="Gestion de empleados", font=SECTION, text_color=TEXT_MUTED)
+        self.header_subtitle.grid(row=1, column=0, pady=(0, ui_theme.PAD))
 
-        #   Frame para los botones de la aplicacion
-        self.frameBtn = ttk.Frame(self.wn, padding=10)
-        self.frameBtn.pack(fill=tk.BOTH, expand=True)
+        # Frame principal con formulario y botones 
+        self.main_frame = ctk.CTkFrame(self.wn, fg_color=APP_BG, corner_radius=CORNER_R)
+        self.main_frame.grid(row=1, column=0, sticky="nsew", padx=ui_theme.PAD, pady=ui_theme.PAD)
+        self.main_frame.grid_columnconfigure(0, weight=1)
+        self.main_frame.grid_rowconfigure(0, weight=1)  # formulario expande
+        self.main_frame.grid_rowconfigure(1, weight=0)  # botones fijos abajo
 
-        #   Label y Entry para el ingreso de la cedula del nuevo empleado
-        self.label_ci = wgt.BasicLabel(self.frame_app, r=0, col=0, txt="Cedula idt:", fnt=("Roboto", "14"), fclr="#555555")
-        self.text_ci = wgt.IntEntry(self.frame_app, r=0, col=1)
 
-        #   Label y Entry para el ingreso de nombre del empleado
-        self.label_name = wgt.BasicLabel(self.frame_app, r=1, col=0, txt="Nombres:", fnt=("Roboto","14"), fclr="#555555")
-        self.text_name = wgt.BasicEntry(self.frame_app, r=1, col=1)
+        # ===== FORMULARIO GESTION =====
 
-        #   Label y Entry para apellido del empleado
-        self.label_lastname = wgt.BasicLabel(self.frame_app, r=2, col=0, txt="Apellidos:", fnt=("Roboto","14"), fclr="#555555")
-        self.text_lastname = wgt.BasicEntry(self.frame_app, r=2, col=1)
+        # Frame formulario scrollable (expande verticalmente)
+        self.frame_form = ctk.CTkScrollableFrame(self.main_frame, fg_color=SURFACE, corner_radius=CORNER_R)
+        self.frame_form.grid(row=0, column=0, sticky="nsew", padx=ui_theme.PAD, pady=(ui_theme.PAD, ui_theme.GAP))
+        # Columnas del formulario: label (col 0), entry (col 1 con peso)
+        self.frame_form.grid_columnconfigure(0, weight=0)
+        self.frame_form.grid_columnconfigure(1, weight=1)
 
-        #   Combo de seleccion de sexo
-        self.combo_gender = wgt.ImmComboBox(self.frame_app, r=3, col=1, vals=["Seleccionar sexo", "Masculino","Femenino"])
+        # Secciones y campos del formulario
+        row = 0
 
-        #   Label y Entey para la edad del empleado
-        self.label_age = wgt.BasicLabel(self.frame_app, r=4, col=0, txt="Edad:", fnt=("Roboto","14"), fclr="#555555")
-        self.text_age = wgt.IntEntry(self.frame_app, r=4, col=1)
+        self.label_ci = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Cedula idt:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_ci = wgt.IntEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        row += 1
 
-        #   Label y Entry para el ingreso de email
-        self.label_email = wgt.BasicLabel(self.frame_app, r=5, col=0, txt="Correo:", fnt=("Roboto","14"), fclr="#555555")
-        self.text_email = wgt.BasicEntry(self.frame_app, r=5, col=1, wdth=50)
-        self.text_email.establish_columnspan(6)
-        self.text_email.establish_padd(x=25)
+        self.label_name = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Nombres:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_name = wgt.BasicEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        self.text_name.insert_value("")
+        row += 1
 
-        #   Label y Entry para el ingreso de Direccion de domicilio
-        self.label_direction = wgt.BasicLabel(self.frame_app, r=6, col=0, txt="Direccion:", fnt=("Roboto", "14"), fclr="#555555")
-        self.text_direction = wgt.BasicEntry(self.frame_app, r=6, col=1, wdth=65)
-        self.text_direction.establish_columnspan(10)
-        self.text_direction.establish_padd(x=25)
+        self.label_lastname = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Apellidos:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_lastname = wgt.BasicEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        self.text_lastname.insert_value("")
+        row += 1
 
-        #   Combo para la seleccion de puesto de trabajo
-        self.combo_workstation = wgt.ImmComboBox(self.frame_app, r=7, col=1, vals=["Cargo en la empresa", "Director","Coordinador","Analista"])
+        self.label_age = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Edad:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_age = wgt.IntEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        row += 1
 
-        #   Combo para la seleccion del estado civil
-        self.combo_marital_status = wgt.ImmComboBox(self.frame_app, r=8, col=1, vals=["Estado civil", "Soltero(@)", "Casado(@)"])
+        self.label_gender = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Sexo:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.combo_gender = wgt.ImmComboBox(self.frame_form, r=row, col=1, vals=["Seleccionar sexo", "Masculino", "Femenino"])
+        row += 1
 
-        #   Label y Entry para el ingreso de salario del empleado
-        self.label_salary = wgt.BasicLabel(self.frame_app, r=9, col=0, txt="Sueldo B:", fnt=("Roboto", "14"), fclr="#555555")
-        self.text_salary = wgt.NumericEntry(self.frame_app, r=9, col=1)
+        # Separador: Datos de contacto
+        self.frame_section_contacto = ctk.CTkFrame(self.frame_form, fg_color=SURFACE)
+        self.frame_section_contacto.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(ui_theme.GAP, 0))
+        self.frame_section_contacto.grid_columnconfigure(0, weight=1)
+        self.lbl_section_contacto = ctk.CTkLabel(self.frame_section_contacto, text="Datos de contacto", font=SECTION, text_color=TEXT)
+        self.lbl_section_contacto.grid(row=0, column=0, sticky="w", padx=ui_theme.PAD, pady=ui_theme.PAD)
+        row += 1
 
-        #   Combo para la seleccion del estatus operativo
-        self.combo_status = wgt.ImmComboBox(self.frame_app, r=10, col=1, vals=["Estatus operativo", "Activo", "Inactivo"])
+        self.label_email = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Correo:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_email = wgt.BasicEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        row += 1
 
-        # Botones para las acciones de registro, consulta, actualización y eliminación de empleados
-        self.Btn_regisrar = wgt.BasicBtn(self.frameBtn, r=0, col=0, txt="Registrar", comm=self.register_empl, clr="#007BFF", fclr="White")
+        self.label_direction = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Direccion:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_direction = wgt.BasicEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        row += 1
+
+        # Separador: Datos laborales
+        self.frame_section_laboral = ctk.CTkFrame(self.frame_form, fg_color=SURFACE)
+        self.frame_section_laboral.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(ui_theme.GAP, 0))
+        self.frame_section_laboral.grid_columnconfigure(0, weight=1)
+        self.lbl_section_laboral = ctk.CTkLabel(self.frame_section_laboral, text="Datos laborales", font=SECTION, text_color=TEXT)
+        self.lbl_section_laboral.grid(row=0, column=0, sticky="w", padx=ui_theme.PAD, pady=ui_theme.PAD)
+        row += 1
+
+        self.label_workstation = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Cargo en la empresa:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.combo_workstation = wgt.ImmComboBox(self.frame_form, r=row, col=1, vals=["Cargo en la empresa", "Director", "Coordinador", "Analista"])
+        row += 1
+
+        self.label_marital_status = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Estado civil:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.combo_marital_status = wgt.ImmComboBox(self.frame_form, r=row, col=1, vals=["Estado civil", "Soltero(@)", "Casado(@)"])
+        row += 1
+
+        self.label_salary = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Sueldo B:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.text_salary = wgt.NumericEntry(self.frame_form, r=row, col=1, fnt=INPUT)
+        row += 1
+
+        self.label_status = wgt.BasicLabel(self.frame_form, r=row, col=0, txt="Estatus operativo:", fnt=LABEL, fclr=TEXT_MUTED)
+        self.combo_status = wgt.ImmComboBox(self.frame_form, r=row, col=1, vals=["Estatus operativo", "Activo", "Inactivo"])
+
+        # Frame botones (fila 1 del main_frame)
+        self.frame_btn_gestion = ctk.CTkFrame(self.main_frame, fg_color=SURFACE)
+        self.frame_btn_gestion.grid(row=1, column=0, sticky="ew", padx=ui_theme.PAD, pady=(0, ui_theme.PAD))
+        for i in range(4):
+            self.frame_btn_gestion.grid_columnconfigure(i, weight=1)
+        self.Btn_regisrar = wgt.BasicBtn(self.frame_btn_gestion, r=0, col=0, txt="Registrar", comm=self.register_empl, style="primary")
         self.Btn_regisrar.establish_size(wdth=18)
-
-        self.Btn_consultar = wgt.BasicBtn(self.frameBtn, r=0, col=1, txt="Consultar", comm=self.consult_empl, clr="#28A745", fclr="White")
+        self.Btn_consultar = wgt.BasicBtn(self.frame_btn_gestion, r=0, col=1, txt="Consultar", comm=self.consult_empl, style="success")
         self.Btn_consultar.establish_size(wdth=18)
-
-        self.Btn_actualizar = wgt.BasicBtn(self.frameBtn, r=0, col=2, txt="Actualizar", comm=self.update_empl, clr="#FFC107", fclr="Black")
+        self.Btn_actualizar = wgt.BasicBtn(self.frame_btn_gestion, r=0, col=2, txt="Actualizar", comm=self.update_empl, style="warning")
         self.Btn_actualizar.establish_size(wdth=18)
-
-        self.Btn_eliminar = wgt.BasicBtn(self.frameBtn, r=0, col=3, txt="Eliminar", comm=self.delete_empl, clr="#DC3545", fclr="White")
+        self.Btn_eliminar = wgt.BasicBtn(self.frame_btn_gestion, r=0, col=3, txt="Eliminar", comm=self.delete_empl, style="danger")
         self.Btn_eliminar.establish_size(wdth=18)
 
 
-# Metodos de la ventana de gestion
+    # Metodos de la ventana de gestion
 
-    # Metodo para obtener el valor del entry ci
     def get_ci_entry(self):
         ci = self.text_ci.get()
         return ci
 
-
-    # Metodo para obtener los valores de los entrys y combobox de la ventana de gestion
     def get_data_entrys(self):
-        #   Obtener valores de los entrys
         name = self.text_name.get()
         l_nm = self.text_lastname.get()
         age = self.text_age.get()
@@ -103,7 +161,6 @@ class ManagementWindow:
         dir = self.text_direction.get()
         basic_s = self.text_salary.get()
 
-        #   Obtener valores de los combobox
         sex = self.combo_gender.get()
         post = self.combo_workstation.get()
         m_status = self.combo_marital_status.get()
@@ -111,10 +168,7 @@ class ManagementWindow:
 
         return name, l_nm, sex, age, email, dir, post, m_status, basic_s, status
 
-
-    # Metodo para limpiar las entradas de datos, "limpiar entrys" y "Restablecer combos a su valor por defecto"
     def clean_data_entries(self):
-        #   Limpiar entrys
         self.text_ci.clear_entry()
         self.text_name.clear_entry()
         self.text_lastname.clear_entry()
@@ -123,14 +177,11 @@ class ManagementWindow:
         self.text_direction.clear_entry()
         self.text_salary.clear_entry()
 
-        #   Restablecer combox
         self.combo_gender.restore()
         self.combo_workstation.restore()
         self.combo_status.restore()
         self.combo_marital_status.restore()
 
-
-    # Metodo para registrar usuarios en la DB
     def register_empl(self):
         ci = self.get_ci_entry()
         values = self.get_data_entrys()
@@ -151,8 +202,6 @@ class ManagementWindow:
         else:
             messagebox.showinfo("Datos incompletos","Debe rellenar todos los campos solicitados")
 
-
-    # Metodo para consultar empleados registrados en la DB
     def consult_empl(self):
         ci = self.get_ci_entry()
 
@@ -162,7 +211,6 @@ class ManagementWindow:
             datos = db_module.execute_query(querys.SELECT_EMP, (ci,))
 
             if len(datos) > 0:
-                # Setear datos otenidos en sus respectivos entrys
                 self.text_name.insert_value(datos[0][1])
                 self.text_lastname.insert_value(datos[0][2])
                 self.text_age.insert_value(datos[0][4])
@@ -170,7 +218,6 @@ class ManagementWindow:
                 self.text_direction.insert_value(datos[0][6])
                 self.text_salary.insert_value(datos[0][9])
 
-                # Setear datos obtenidos en sus respectivos combobox
                 self.combo_gender.set_value(datos[0][3])
                 self.combo_workstation.set_value(datos[0][7])
                 self.combo_marital_status.set_value(datos[0][8])
@@ -182,8 +229,6 @@ class ManagementWindow:
         else:
             messagebox.showinfo("Datos incompletos","Debe rellenar el campo ci")
 
-
-    # Metodo para actualizar la información de un empleado en la DB
     def update_empl(self):
         ci = self.get_ci_entry()
         values = self.get_data_entrys()
@@ -199,13 +244,11 @@ class ManagementWindow:
                 self.clean_data_entries()
 
             else:
-
                 messagebox.showinfo("Registro no encontrado",f"El numero de cedula: {ci} no esta registrado")
 
         else:
             messagebox.showinfo("Datos incompletos","Debe rellenar todos los campos solicitados")
 
-    # Metodo para eliminar empleado la DB
     def delete_empl(self):
         ci = self.get_ci_entry()
 
@@ -230,9 +273,9 @@ class ManagementWindow:
         else:
             messagebox.showinfo("Datos incompletos", "Debe rellenar el campo ci con la cedula del empleado a eliminar")
 
-#   Creacion del root
-root = tk.Tk()
-#   Creacion de la ventana de gestion
-app = ManagementWindow(root)
-#   Mantener la venata en ejecucion
-root.mainloop()
+
+# Creacion del root
+if __name__ == "__main__":
+    root = ctk.CTk()
+    app = ManagementWindow(root)
+    root.mainloop()
